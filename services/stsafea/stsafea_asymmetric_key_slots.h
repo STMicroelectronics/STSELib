@@ -48,21 +48,34 @@ extern "C" {
 
 /*!
  * \struct stsafea_private_key_operation_mode_t
- * \brief stsafea private key operation mode type
+ * \brief Private-key slot operation mode (two bytes on the STSAFE-A interface)
+ * \details The first byte contains the ephemeral EdDSA method (0: alternative
+ *          method, 1: RFC 8032), six zero filler bits, and the change right
+ *          (0: flags cannot be changed, 1: one update remains). When sending
+ *          PUT ATTRIBUTE, change_right must be 0; QUERY returns the current
+ *          change-right state.
+ *          The second byte contains key establishment and signature
+ *          authorizations (0: forbidden, 1: authorized), the Generate Key
+ *          access condition (0: free, 1: Host-CMAC, 2: reserved, 3: forbidden),
+ *          and the EdDSA variant (0: pure Ed25519, 1: Ed25519ph; 2 and 3 are
+ *          forbidden).
+ *          Reserved/filler bits must be zero. EdDSA fields must be zero for
+ *          keys other than Ed25519. The ephemeral slot (0xFF) only allows
+ *          changes to its Generate Key access condition.
  */
 typedef struct stsafea_private_key_operation_mode_t
 {
   /* 1st byte */
-  PLAT_UI8 ephemeral_private_key_gen_method : STSE_1BIT_LEN; /*!< ephemeral_private_key_gen_method */
-  PLAT_UI8 filler : STSE_6BIT_LEN;                           /*!< filler (always 00) */
-  PLAT_UI8 change_right : STSE_1BIT_LEN;                     /*!< change_right */
+  PLAT_UI8 ephemeral_private_key_gen_method : STSE_1BIT_LEN; /*!< Ed25519 method: 0 alternative, 1 RFC 8032 */
+  PLAT_UI8 filler : STSE_6BIT_LEN;                          /*!< Reserved; always 0 */
+  PLAT_UI8 change_right : STSE_1BIT_LEN;                    /*!< QUERY state; PUT ATTRIBUTE requires this bit to be 0 */
   /* 2nd byte */
-  PLAT_UI8 key_establishment : STSE_1BIT_LEN;                   /*!< key_establishment*/
-  PLAT_UI8 reserved : STSE_1BIT_LEN;                            /*!< reserved = 0*/
-  PLAT_UI8 sig_gen_over_external_data : STSE_1BIT_LEN;          /*!< sig_gen_over_external_data*/
-  PLAT_UI8 sig_gen_over_internal_external_data : STSE_1BIT_LEN; /*!< sig_gen_over_internal_external_data*/
-  PLAT_UI8 generate_key_ac : STSE_2BIT_LEN;                     /*!< generate_key_ac*/
-  PLAT_UI8 eddsa_variant : STSE_2BIT_LEN;                       /*!< eddsa_variant*/
+  PLAT_UI8 key_establishment : STSE_1BIT_LEN;                   /*!< ESTABLISH KEY authorization: 0 forbidden, 1 authorized */
+  PLAT_UI8 reserved : STSE_1BIT_LEN;                            /*!< Reserved; always 0 */
+  PLAT_UI8 sig_gen_over_external_data : STSE_1BIT_LEN;          /*!< GENERATE SIGNATURE authorization */
+  PLAT_UI8 sig_gen_over_internal_external_data : STSE_1BIT_LEN; /*!< SIGNATURE SESSION authorization */
+  PLAT_UI8 generate_key_ac : STSE_2BIT_LEN;                     /*!< GENERATE KEY access: 0 free, 1 Host-CMAC, 3 forbidden */
+  PLAT_UI8 eddsa_variant : STSE_2BIT_LEN;                        /*!< EdDSA variant: 0 pure Ed25519, 1 Ed25519ph */
 } stsafea_private_key_operation_mode_t;
 
 /*!
@@ -80,8 +93,8 @@ typedef struct stsafea_private_key_slot_information_t
 /*!
  * \brief     Get private key slot count
  * \details   This service format and send the get private key slot count command
- * \param[in]   p_stse            Pointer to STSE Handler
- * \param[out]  p_private_key_slot_count  Target STSAFE-A total Private key slot count
+ * \param[in]   p_stse                     Pointer to STSE handle
+ * \param[out]  p_private_key_slot_count   Target STSAFE-A total Private key slot count
  * \return    \ref STSE_OK on success ; \ref stse_return_code_t error code otherwise
  */
 stse_return_code_t stsafea_query_private_key_slots_count(
@@ -91,10 +104,10 @@ stse_return_code_t stsafea_query_private_key_slots_count(
 /**
   * \brief     Query private key table information
   * \details   This service formats and sends the query private key table command
-  * \param[in]   p_stse          Pointer to STSE Handler
-  * \param[in]   private_key_slot_count  Number of private key slots
-  * \param[out]  p_global_usage_limit    Pointer to global usage limit value
-  * \param[out]  private_key_table_info  Pointer to private key table information structure
+  * \param[in]   p_stse                   Pointer to STSE handle
+  * \param[in]   private_key_slot_count   Number of private key slots
+  * \param[out]  p_global_usage_limit     Pointer to global usage limit value
+  * \param[out]  private_key_table_info   Pointer to private key table information structure
   * \return    \ref STSE_OK on success ; \ref stse_return_code_t error code otherwise
   */
 stse_return_code_t stsafea_query_private_key_table(
@@ -104,13 +117,26 @@ stse_return_code_t stsafea_query_private_key_table(
   stsafea_private_key_slot_information_t *private_key_table_info);
 
 /**
+  * \brief     Set private key slot configuration
+  * \details   This service formats and sends the set private key slot command
+  * \param[in]   p_stse                  Pointer to STSE handle
+  * \param[in]   private_key_slot        Private key slot to configure
+  * \param[in]   private_key_slot_info   Pointer to private key slot configuration structure
+  * \return    \ref STSE_OK on success ; \ref stse_return_code_t error code otherwise
+  */
+stse_return_code_t stsafea_set_private_key_slot(
+  stse_handle_t *p_stse,
+  PLAT_UI8 private_key_slot,
+  stsafea_private_key_operation_mode_t *private_key_slot_info);
+
+/**
   * \brief     Generate ECC key pair in specified slot
   * \details   This service formats and sends the generate ECC key pair command
-  * \param[in]   p_stse      Pointer to STSE Handler
-  * \param[in]   slot_number   Slot number where to generate the key pair
-  * \param[in]   key_type    ECC key type to generate
-  * \param[in]   usage_limit   Usage limit for the generated key
-  * \param[out]  p_public_key    Pointer to buffer for the public key
+  * \param[in]   p_stse         Pointer to STSE handle
+  * \param[in]   slot_number    Slot number where to generate the key pair
+  * \param[in]   key_type       ECC key type to generate
+  * \param[in]   usage_limit    Usage limit for the generated key
+  * \param[out]  p_public_key   Pointer to buffer for the public key
   * \return    \ref STSE_OK on success ; \ref stse_return_code_t error code otherwise
   */
 stse_return_code_t stsafea_generate_ecc_key_pair(
@@ -123,9 +149,9 @@ stse_return_code_t stsafea_generate_ecc_key_pair(
 /*!
  * \brief     Generate ECDHE key pair
  * \details   This service format and send the generate ECDHE key pair command
- * \param[in]   p_stse            Pointer to STSE Handler
+ * \param[in]   p_stse            Pointer to STSE handle
  * \param[in]   key_type          Curve type for the ECDHE key pair
- * \param[out]  p_public_key        generated ECDHE public key
+ * \param[out]  p_public_key      Generated ECDHE public key
  * \return    \ref STSE_OK on success ; \ref stse_return_code_t error code otherwise
  */
 stse_return_code_t stsafea_generate_ecdhe_key_pair(
