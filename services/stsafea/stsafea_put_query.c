@@ -226,10 +226,11 @@ stse_return_code_t stsafea_query_mask_id_st_number(
                                    &rsp_frame,
                                    stsafea_cmd_timings[p_stse->device_type][cmd_header]);
 
-  if ((sub_tag_mask_id != STSAFEA_SUB_TAG_MASK_ID) || (sub_tag_mask_id_size != STSAFEA_MASK_ID_SIZE) ||
-      (sub_tag_st_number != STSAFEA_SUB_TAG_ST_NUMBER) || (sub_tag_st_number_size != STSAFEA_ST_NUMBER_SIZE))
+  if ((ret == STSE_OK) &&
+       ((sub_tag_mask_id != STSAFEA_SUB_TAG_MASK_ID) || (sub_tag_mask_id_size != STSAFEA_MASK_ID_SIZE) ||
+       (sub_tag_st_number != STSAFEA_SUB_TAG_ST_NUMBER) || (sub_tag_st_number_size != STSAFEA_ST_NUMBER_SIZE)))
   {
-    return (STSE_SERVICE_INCOMPATIBLE_DEVICE_TYPE);
+    ret = STSE_SERVICE_INCOMPATIBLE_DEVICE_TYPE;
   }
 
   return ret;
