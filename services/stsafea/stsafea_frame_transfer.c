@@ -101,7 +101,7 @@ stse_return_code_t stsafea_frame_transmit(stse_handle_t *p_stse, stse_frame_t *p
     if (ret == STSE_OK)
     {
       p_current_element = p_frame->first_element;
-      while (p_current_element != p_frame->last_element && p_current_element != NULL)
+      while (p_current_element != NULL && p_current_element != p_frame->last_element)
       {
         /* Transmit next chunk of payload buffer over bus */
         ret = p_stse->io.bus_send_continue(
@@ -119,13 +119,20 @@ stse_return_code_t stsafea_frame_transmit(stse_handle_t *p_stse, stse_frame_t *p
       }
       if (ret == STSE_OK)
       {
-        /* Finalize transmission and release communication bus */
-        ret = p_stse->io.bus_send_stop(
-                p_stse->io.bus_id,
-                p_stse->io.dev_addr,
-                p_stse->io.bus_speed,
-                p_current_element->p_data,
-                p_current_element->length);
+        if (p_current_element == NULL || p_current_element != p_frame->last_element)
+        {
+          ret = STSE_SERVICE_INVALID_FRAME;
+        }
+        else
+        {
+          /* Finalize transmission and release communication bus */
+          ret = p_stse->io.bus_send_stop(
+                  p_stse->io.bus_id,
+                  p_stse->io.dev_addr,
+                  p_stse->io.bus_speed,
+                  p_current_element->p_data,
+                  p_current_element->length);
+        }
       }
     }
 
@@ -396,7 +403,7 @@ stse_return_code_t stsafea_frame_receive(stse_handle_t *p_stse, stse_frame_t *p_
 
     /* - Perform frame element reception and populate local RSP Frame */
     p_current_element = p_frame->first_element->next;
-    while (p_current_element != p_frame->last_element && p_current_element != NULL)
+    while (p_current_element != NULL && p_current_element != p_frame->last_element)
     {
       if (received_length < p_current_element->length)
       {
@@ -424,6 +431,16 @@ stse_return_code_t stsafea_frame_receive(stse_handle_t *p_stse, stse_frame_t *p_
 
       received_length -= p_current_element->length;
       p_current_element = p_current_element->next;
+    }
+
+    if (p_current_element == NULL || p_current_element != p_frame->last_element)
+    {
+      stse_frame_pop_element(p_frame);
+      if (filler_size > 0)
+      {
+        stse_frame_pop_element(p_frame);
+      }
+      return STSE_SERVICE_INVALID_FRAME;
     }
 
     /* Terminate receive phase and generate bus stop condition */

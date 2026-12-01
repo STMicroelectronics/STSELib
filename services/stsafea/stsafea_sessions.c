@@ -273,6 +273,12 @@ static stse_return_code_t stsafea_session_frame_decrypt(stse_session_t *p_sessio
   PLAT_UI16 i = 0;
   PLAT_UI16 encrypted_payload_len;
 
+  if ((p_session == NULL) || (p_frame == NULL) || (p_frame->first_element == NULL)
+      || (p_session->context.host.p_stse == NULL))
+  {
+    return STSE_SERVICE_SESSION_ERROR;
+  }
+
   p_element = p_frame->first_element->next;
   if (p_element == NULL)
   {
@@ -281,19 +287,37 @@ static stse_return_code_t stsafea_session_frame_decrypt(stse_session_t *p_sessio
   }
 
   /* Total length of the encrypted part of the frame */
+  if (p_frame->length < p_frame->first_element->length)
+  {
+    return STSE_SERVICE_INVALID_FRAME;
+  }
   encrypted_payload_len = p_frame->length - p_frame->first_element->length;
+  if (encrypted_payload_len == 0)
+  {
+    return STSE_OK;
+  }
 
   /* Fill decrypt buffer with encrypted payload content */
   PLAT_UI8 decrypt_buffer[encrypted_payload_len];
+  memset(decrypt_buffer, 0, sizeof(decrypt_buffer));
 
   while (p_element != NULL)
   {
     if (p_element->length != 0)
     {
+      if ((p_element->p_data == NULL) || (i > encrypted_payload_len)
+          || (p_element->length > encrypted_payload_len - i))
+      {
+        return STSE_SERVICE_INVALID_FRAME;
+      }
       memcpy(decrypt_buffer + i, p_element->p_data, p_element->length);
       i += p_element->length;
     }
     p_element = p_element->next;
+  }
+  if (i != encrypted_payload_len)
+  {
+    return STSE_SERVICE_INVALID_FRAME;
   }
 
   /* - Prepare Plain text info for AES IV */

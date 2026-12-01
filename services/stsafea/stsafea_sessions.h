@@ -30,10 +30,10 @@ extern "C" {
 #include "core/stse_return_codes.h"
 
 /*!
- * \brief       This Core function creates a session context and associates it to STSAFE handler
+ * \brief       This Core function creates a session context and associates it to STSAFE handle
  *              using keys stored in platform secure storage
- * \param[in]   *p_stse                  Pointer to STSE handler
- * \param[in]   *p_session               \ref stse_session_t Pointer to session
+ * \param[in]   *p_stse                 Pointer to STSE handle
+ * \param[in]   *p_session              \ref stse_session_t Pointer to session
  * \param[in]   host_mac_key_idx        Index of the MAC key in platform secure storage to be used under the session
  * \param[in]   host_cipher_key_idx     Index of the cipher key in platform secure storage to be used under the session
  * \return \ref STSE_OK on success ; \ref stse_return_code_t error code otherwise
@@ -46,15 +46,15 @@ stse_return_code_t stsafea_open_host_session_from_idx(stse_handle_t *p_stse,
                                                       PLAT_UI32 host_cipher_key_idx);
 
 /*!
- * \brief     This Core function Close an existing host session context
+ * \brief     This Core function close an existing host session context
  * \param[in]   *p_session      \ref stse_session_t Pointer to session
  * \return \ref STSE_OK on success ; \ref stse_return_code_t error code otherwise
  */
 void stsafea_close_host_session(stse_session_t *p_session);
 
 /*!
- * \brief     This Core function Erase the session context from STSAFE handler
- * \param[in]   *p_stse   Pointer to target STSAFE handler
+ * \brief     This Core function erase the session context from STSAFE handle
+ * \param[in]   *p_stse   Pointer to target STSAFE handle
  * \return \ref STSE_OK on success ; \ref stse_return_code_t error code otherwise
  * \details   \include{doc} stsafe_erase_context.dox
  */
@@ -63,12 +63,12 @@ void stsafea_session_clear_context(stse_session_t *p_session);
 /**
   * \brief     Perform encrypted session transfer
   * \details   This service performs a command/response transfer with encryption
-  * \param[in]   p_session       Pointer to session structure
-  * \param[in]   p_cmd_frame       Pointer to command frame
-  * \param[out]  p_rsp_frame       Pointer to response frame
+  * \param[in]   p_session             Pointer to session structure
+  * \param[in]   p_cmd_frame           Pointer to command frame
+  * \param[out]  p_rsp_frame           Pointer to response frame
   * \param[in]   cmd_encryption_flag   Command encryption flag
   * \param[in]   rsp_encryption_flag   Response encryption flag
-  * \param[in]   cmd_ac_info       Command access conditions
+  * \param[in]   cmd_ac_info           Command access conditions
   * \param[in]   processing_time     Expected processing time
   * \return    \ref STSE_OK on success ; \ref stse_return_code_t error code otherwise
   */
@@ -83,10 +83,10 @@ stse_return_code_t stsafea_session_encrypted_transfer(stse_session_t *p_session,
 /**
   * \brief     Perform authenticated session transfer
   * \details   This service performs a command/response transfer with authentication
-  * \param[in]   p_session     Pointer to session structure
-  * \param[in]   p_cmd_frame     Pointer to command frame
-  * \param[out]  p_rsp_frame     Pointer to response frame
-  * \param[in]   cmd_ac_info     Command access conditions
+  * \param[in]   p_session         Pointer to session structure
+  * \param[in]   p_cmd_frame       Pointer to command frame
+  * \param[out]  p_rsp_frame       Pointer to response frame
+  * \param[in]   cmd_ac_info       Command access conditions
   * \param[in]   processing_time   Expected processing time
   * \return    \ref STSE_OK on success ; \ref stse_return_code_t error code otherwise
   */
