@@ -163,9 +163,11 @@ stse_return_code_t stsafea_finish_hash(
   PLAT_UI8 *p_digest,
   PLAT_UI16 *p_digest_size);
 
-/** \}*/
+#endif /* defined(STSE_CONF_HASH_SHA_1) || defined(STSE_CONF_HASH_SHA_224) || \
+          defined(STSE_CONF_HASH_SHA_256) || defined(STSE_CONF_HASH_SHA_384) || defined(STSE_CONF_HASH_SHA_512) || \
+          defined(STSE_CONF_HASH_SHA_3_256) || defined(STSE_CONF_HASH_SHA_3_384) || defined(STSE_CONF_HASH_SHA_3_512) */
 
-#endif /* defined(STSE_CONF_HASH_SHA_1) || defined(STSE_CONF_HASH_SHA_224) ||                                      \ */
+/** \}*/
 
 #ifdef __cplusplus
 }

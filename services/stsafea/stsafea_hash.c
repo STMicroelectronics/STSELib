@@ -214,7 +214,11 @@ stse_return_code_t stsafea_finish_hash(
   if (ret == STSE_OK)
   {
     *p_digest_size = ARRAY_2B_SWAP_TO_UI16(digest_size_array);
-    *p_digest_size = expected_digest_size;
+    if (*p_digest_size != expected_digest_size)
+    {
+      *p_digest_size = 0;
+      return STSE_SERVICE_INVALID_FRAME;
+    }
   }
   else
   {
