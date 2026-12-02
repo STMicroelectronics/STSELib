@@ -101,8 +101,6 @@ stse_return_code_t stse_certificate_verify_signature(const stse_certificate_t *c
                                                      const PLAT_UI8 *signature_s,
                                                      PLAT_I32 signature_ssize)
 {
-  (void)signature_rsize;
-  (void)signature_ssize;
   stse_return_code_t ret;
   stse_ecc_key_type_t key_type;
 
@@ -119,15 +117,26 @@ stse_return_code_t stse_certificate_verify_signature(const stse_certificate_t *c
     return (STSE_CERT_INVALID_CERTIFICATE);
   }
 
-  PLAT_UI8 pub_key_size = stse_ecc_info_table[key_type].public_key_size;
-  PLAT_UI8 pub_key[pub_key_size];
-  PLAT_UI8 signature_size = stse_ecc_info_table[key_type].signature_size;
-  PLAT_UI8 signature[signature_size];
+  PLAT_I32 pub_key_size = stse_ecc_info_table[key_type].public_key_size;
+  PLAT_I32 signature_size = stse_ecc_info_table[key_type].signature_size;
+  PLAT_I32 component_size = signature_size >> 1;
 #ifdef STSE_CONF_USE_COMPANION
   PLAT_UI8 signature_validity;
 #endif /* STSE_CONF_USE_COMPANION */
 
-  /* Extract and format the public key from the certificate */
+  if ((component_size == 0) || ((signature_size & 1) != 0)
+      || (signature_rsize <= 0) || (signature_rsize > component_size)
+      || (signature_ssize <= 0) || (signature_ssize > component_size))
+  {
+    return (STSE_CERT_INVALID_SIGNATURE);
+  }
+
+  PLAT_UI8 pub_key[pub_key_size];
+  PLAT_UI8 signature[signature_size];
+
+  /* Rebuild the verification public key as an uncompressed X||Y buffer.
+   * When the certificate stores a compressed point, request decompression
+   * from a companion secure element before signature verification. */
   if (cert->signature_algorithm == SIG_EDDSA_ED25519)
   {
     memcpy(pub_key, cert->pub_key.p_x, pub_key_size);
@@ -159,9 +168,11 @@ stse_return_code_t stse_certificate_verify_signature(const stse_certificate_t *c
     }
   }
 
-  /* Format the signature */
-  memcpy(signature, signature_r, (signature_size >> 1));
-  memcpy(signature + (signature_size >> 1), signature_s, (signature_size >> 1));
+  /* DER INTEGERs may omit leading zero octets; format fixed-width R||S values. */
+  memset(signature, 0, signature_size);
+  memcpy(signature + (component_size - signature_rsize), signature_r, (size_t)signature_rsize);
+  memcpy(signature + component_size + (component_size - signature_ssize),
+         signature_s, (size_t)signature_ssize);
 
 #ifdef STSE_CONF_USE_COMPANION
   if (stsafe_x509_parser_companion_handler != NULL)

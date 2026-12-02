@@ -181,10 +181,16 @@ void stse_frame_pop_element(stse_frame_t *p_frame)
     /* Initialize CRC with first frame element */
     p_current_element = p_frame->first_element;
     /* Parse Frame until previous to last element */
-    while (p_current_element->next != p_frame->last_element && p_current_element->next->next != NULL)
+    while (p_current_element != NULL && p_current_element->next != NULL
+           && p_current_element->next != p_frame->last_element)
     {
       /* Advance to next linked element */
       p_current_element = p_current_element->next;
+    }
+    if (p_current_element == NULL || p_current_element->next == NULL)
+    {
+      stse_frame_update(p_frame);
+      return;
     }
     /* Remove references/link to the last element */
     p_frame->length -= p_current_element->next->length;

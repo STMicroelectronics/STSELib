@@ -153,8 +153,7 @@ stse_return_code_t stsafea_aes_ccm_encrypt_start(
   PLAT_UI8 cmd_header[STSAFEA_EXT_HEADER_SIZE] = {STSAFEA_EXTENDED_COMMAND_PREFIX, STSAFEA_EXTENDED_CMD_START_ENCRYPT};
 
   PLAT_UI8 rsp_header;
-  PLAT_UI8 alt_counter_presence;
-  PLAT_UI8 alt_counter[STSAFEA_COUNTER_VALUE_SIZE];
+  PLAT_UI8 alt_counter_presence = 0;
 
   /* Check stsafe handler initialization */
   if (p_stse == NULL)
@@ -210,16 +209,18 @@ stse_return_code_t stsafea_aes_ccm_encrypt_start(
   /* [COUNTER PRESENCE] */
   STSE_FRAME_ELEMENT_ALLOCATE_PUSH(&rsp_frame, e_counter_presence, 1, p_counter_presence);
   /* [COUNTER] */
-  STSE_FRAME_ELEMENT_ALLOCATE_PUSH(&rsp_frame, e_counter, STSAFEA_COUNTER_VALUE_SIZE, (PLAT_UI8 *)p_counter);
+  STSE_FRAME_ELEMENT_ALLOCATE(e_counter,
+                              p_counter != NULL ? STSAFEA_COUNTER_VALUE_SIZE : 0,
+                              (PLAT_UI8 *)p_counter);
 
   if (p_counter_presence == NULL)
   {
     e_counter_presence.p_data = &alt_counter_presence;
   }
 
-  if (p_counter == NULL)
+  if (p_counter != NULL)
   {
-    e_counter.p_data = alt_counter;
+    stse_frame_push_element(&rsp_frame, &e_counter);
   }
 
   /* Swap length byte order to be compliant with STSAFE-A convention */
@@ -233,10 +234,17 @@ stse_return_code_t stsafea_aes_ccm_encrypt_start(
                                &cmd_frame,
                                &rsp_frame);
 
-  if (*p_counter_presence != 0)
-  {
-    stse_frame_element_swap_byte_order(&e_counter);
-  }
+  if (ret == STSE_OK && e_counter_presence.p_data[0] != 0)
+   {
+     if (p_counter != NULL)
+     {
+       stse_frame_element_swap_byte_order(&e_counter);
+     }
+     else
+     {
+       ret = STSE_WRONG_KEY_TYPE;
+     }
+   }
 
   return ret;
 }

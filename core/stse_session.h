@@ -30,6 +30,7 @@ extern "C" {
 
 /*!
  * \brief Erase the session context.
+ * \details   Clears the session context stored in the STSAFE handler.
  * \param[in] p_session Pointer to the session context to erase.
  * \return None.
  */
