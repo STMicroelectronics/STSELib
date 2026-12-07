@@ -52,6 +52,10 @@ extern "C" {
 #define STSAFEA_SYMMETRIC_KEY_TABLE_CCM_PARAMETERS_LENGTH 2U
 #define STSAFEA_SYMMETRIC_KEY_INFORMATION_BASE_LENGTH 6U
 
+#define STSAFEA_LOCAL_ENVELOPE_KEY_SLOT_COUNT 2U
+#define STSAFEA_LOCAL_ENVELOPE_KEY_LENGTH_AES_128 0x00U
+#define STSAFEA_LOCAL_ENVELOPE_KEY_LENGTH_AES_256 0x01U
+
 #define STSAFEA_KT_LENGTH 1U
 #define STSAFEA_KT_MAC_SESSION_KEY 0x04
 #define STSAFEA_KT_EAP_BASE_KEY 0x08
@@ -188,6 +192,13 @@ PLAT_UI8 counter_presence : STSE_1BIT_LEN;
   } parameters;
 } stsafea_symmetric_key_slot_information_t;
 
+typedef struct stsafea_local_envelope_key_slot_information_t
+{
+  PLAT_UI8 slot_number;
+  PLAT_UI8 presence_flag;
+  PLAT_UI8 key_length; /*!< 0x00 for AES-128, 0x01 for AES-256; valid only when present. */
+} stsafea_local_envelope_key_slot_information_t;
+
 /*******************************************************************************
   * Key information structures
   *******************************************************************************/
@@ -297,6 +308,17 @@ stse_ReturnCode_t stsafea_query_symmetric_key_table(
   stse_Handler_t *pSTSE,
   PLAT_UI8 symmetric_key_slot_count,
   stsafea_symmetric_key_slot_information_t *symmetric_key_table_info);
+
+/**
+  * \brief     Query local envelope key table information
+  * \details   The table contains two slots; key length is returned only for populated slots.
+  * \param[in]   pSTSE       Pointer to STSE Handler
+  * \param[out]  pSlot_table Output information for both local envelope key slots
+  * \return \ref STSE_OK on success ; \ref stse_ReturnCode_t error code otherwise
+  */
+stse_ReturnCode_t stsafea_query_local_envelope_key_table(
+  stse_Handler_t *pSTSE,
+  stsafea_local_envelope_key_slot_information_t *pSlot_table);
 
 /**
   * \brief     Establish symmetric key in stsafe symmetric key table
