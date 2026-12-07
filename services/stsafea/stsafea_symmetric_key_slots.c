@@ -274,6 +274,95 @@ stse_ReturnCode_t stsafea_query_symmetric_key_table(
   return ret;
 }
 
+stse_ReturnCode_t stsafea_query_local_envelope_key_table(
+  stse_Handler_t *pSTSE,
+  stsafea_local_envelope_key_slot_information_t *pSlot_table)
+{
+  PLAT_UI8 cmd_header = STSAFEA_CMD_QUERY;
+  PLAT_UI8 subject_tag = STSAFEA_SUBJECT_TAG_LOCAL_ENVELOPE_KEY_TABLE;
+  PLAT_UI8 rsp_header;
+  PLAT_UI8 response_data[1U + (STSAFEA_LOCAL_ENVELOPE_KEY_SLOT_COUNT * 3U)] = {0};
+  stsafea_local_envelope_key_slot_information_t parsed_slots[STSAFEA_LOCAL_ENVELOPE_KEY_SLOT_COUNT] = {{0}};
+  PLAT_UI8 parsed_slot_mask = 0U;
+  PLAT_UI8 offset = 0U;
+  stse_ReturnCode_t ret;
+
+  if (pSTSE == NULL)
+  {
+    return STSE_SERVICE_HANDLER_NOT_INITIALISED;
+  }
+  if (pSlot_table == NULL)
+  {
+    return STSE_SERVICE_INVALID_PARAMETER;
+  }
+
+  STSE_FRAME_ALLOCATE(CmdFrame);
+  STSE_FRAME_ELEMENT_ALLOCATE_PUSH(&CmdFrame, eCmd_header, STSAFEA_HEADER_SIZE, &cmd_header);
+  STSE_FRAME_ELEMENT_ALLOCATE_PUSH(&CmdFrame, eSubject_tag, 1U, &subject_tag);
+
+  STSE_FRAME_ALLOCATE(RspFrame);
+  STSE_FRAME_ELEMENT_ALLOCATE_PUSH(&RspFrame, eRsp_header, STSAFEA_HEADER_SIZE, &rsp_header);
+  STSE_FRAME_ELEMENT_ALLOCATE_PUSH(&RspFrame, eEnvelope_key_table, sizeof(response_data), response_data);
+
+  ret = stsafea_frame_raw_transfer(pSTSE,
+                                  &CmdFrame,
+                                  &RspFrame,
+                                  stsafea_cmd_timings[pSTSE->device_type][cmd_header]);
+  if (ret != STSE_OK)
+  {
+    return ret;
+  }
+
+  if (response_data[offset++] != STSAFEA_LOCAL_ENVELOPE_KEY_SLOT_COUNT)
+  {
+    return STSE_SERVICE_INVALID_FRAME;
+  }
+
+  for (PLAT_UI8 i = 0U; i < STSAFEA_LOCAL_ENVELOPE_KEY_SLOT_COUNT; i++)
+  {
+    PLAT_UI8 slot_number;
+    PLAT_UI8 slot_flags;
+
+    if ((sizeof(response_data) - offset) < 2U)
+    {
+      return STSE_SERVICE_INVALID_FRAME;
+    }
+
+    slot_number = response_data[offset++];
+    slot_flags = response_data[offset++];
+    if ((slot_number >= STSAFEA_LOCAL_ENVELOPE_KEY_SLOT_COUNT) || ((slot_flags & 0xFEU) != 0U) ||
+        ((parsed_slot_mask & (PLAT_UI8)(1U << slot_number)) != 0U))
+    {
+      return STSE_SERVICE_INVALID_FRAME;
+    }
+
+    parsed_slots[slot_number].slot_number = slot_number;
+    parsed_slots[slot_number].presence_flag = slot_flags & 0x01U;
+    parsed_slot_mask |= (PLAT_UI8)(1U << slot_number);
+
+    if (parsed_slots[slot_number].presence_flag != 0U)
+    {
+      if (offset >= sizeof(response_data))
+      {
+        return STSE_SERVICE_INVALID_FRAME;
+      }
+      parsed_slots[slot_number].key_length = response_data[offset++];
+      if (parsed_slots[slot_number].key_length > STSAFEA_LOCAL_ENVELOPE_KEY_LENGTH_AES_256)
+      {
+        return STSE_SERVICE_INVALID_FRAME;
+      }
+    }
+  }
+
+  if (parsed_slot_mask != ((1U << STSAFEA_LOCAL_ENVELOPE_KEY_SLOT_COUNT) - 1U))
+  {
+    return STSE_SERVICE_INVALID_FRAME;
+  }
+
+  memcpy(pSlot_table, parsed_slots, sizeof(parsed_slots));
+  return STSE_OK;
+}
+
 /* Establish device symmetric keys from host ECDHE public key material.
  * Frame layout differs between Curve25519 and Weierstrass curves.
  * The command carries curve identifier, host point data and algorithm selector.
